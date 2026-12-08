@@ -6,15 +6,15 @@ on:
       version:
         description: App version to build as a rehearsal DMG.
         required: true
-        default: "0.2.8"
+        default: "0.2.9"
       previous_release_ref:
         description: Git ref for the previous public release used to draft the release PR analysis and delta checklist.
         required: true
-        default: "v0.2.7"
+        default: "v0.2.8"
       expected_rhwp_tag:
         description: Optional rhwp release tag that must match rhwp-core.lock.
         required: false
-        default: "v0.9.1"
+        default: "v0.9.2"
 
 permissions:
   contents: read
