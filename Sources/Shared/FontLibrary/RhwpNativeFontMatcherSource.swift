@@ -1,8 +1,8 @@
 // 생성 파일: scripts/build-native-font-matcher.mjs. 직접 수정 금지.
-// rhwp 981ce66b4183b13c1a3b5907e04a8969c8c42034, esbuild 0.25.12
+// rhwp c5208776a4d6c53eb228ad240a5253f79934eb19, esbuild 0.25.12
 enum RhwpNativeFontMatcherSource {
-    static let commit = "981ce66b4183b13c1a3b5907e04a8969c8c42034"
-    static let sha256 = "febd437bd0397157890b6431a70b9e9326053364739b75201a94d691c6329a49"
+    static let commit = "c5208776a4d6c53eb228ad240a5253f79934eb19"
+    static let sha256 = "178934ab1a453642b7f0772535ddcdbacd9706c07f1193fa5e406d879e4e2c3c"
     static let script = #"""
 (() => {
   var __defProp = Object.defineProperty;
@@ -8439,9 +8439,9 @@ enum RhwpNativeFontMatcherSource {
   var FONT_RULE_CANVASKIT_SFNT_META = Object.freeze({
     "schemaVersion": "1.0",
     "sourceCommit": "a1f9872e28aea6755b656161ed1802f73308da58",
-    "inputSha256": "f33a6ca90d8a01631cacaf4608e17986defafc11223f0d42e6421ac7bb22c27e",
+    "inputSha256": "80134b426b2c95c57eb3c639f4dab7c584c3382e9267bf34ec8271290c3e58b9",
     "projectionId": "canvaskit-sfnt",
-    "projectionSha256": "4fafd58b3790c95660cf4100816854aa19d6260d9c35eb8d7a9c583290d9a15e",
+    "projectionSha256": "15f0d7b4f54fe317539e90fde10695049bb77a4bf6cf2fe6a10b6099f18ab636",
     "ruleCount": 164
   });
   var FONT_RULE_CANVASKIT_SFNT_RULES = Object.freeze([
@@ -9795,7 +9795,7 @@ enum RhwpNativeFontMatcherSource {
       }
     },
     {
-      "ruleId": "rule.studio-supply.4a2e12a75c84cb081aab.canvaskit",
+      "ruleId": "rule.studio-supply.gulimche-7688.canvaskit",
       "sourceBoundaryId": "studio-supply.font-list",
       "relationType": "supply-source",
       "decisionPlane": "supply",
@@ -9817,7 +9817,6 @@ enum RhwpNativeFontMatcherSource {
             {
               "aliases": [
                 "\uAD74\uB9BC\uCCB4",
-                "\uBC14\uD0D5\uCCB4",
                 "D2Coding"
               ],
               "url": "fonts/D2Coding-Regular.woff2"
@@ -9830,7 +9829,6 @@ enum RhwpNativeFontMatcherSource {
             {
               "aliases": [
                 "\uAD74\uB9BC\uCCB4",
-                "\uBC14\uD0D5\uCCB4",
                 "D2Coding"
               ],
               "url": "fonts/D2Coding-Regular.woff2"
@@ -9997,12 +9995,12 @@ enum RhwpNativeFontMatcherSource {
       }
     },
     {
-      "ruleId": "rule.studio-supply.2f05addbdfe5f66a5bd0.canvaskit",
+      "ruleId": "rule.studio-supply.batangche-serif-7688.canvaskit",
       "sourceBoundaryId": "studio-supply.font-list",
       "relationType": "supply-source",
       "decisionPlane": "supply",
       "sourceFace": "\uBC14\uD0D5\uCCB4",
-      "targetFaceOrPolicy": "unavailable: no CanvasKit SFNT source for 'fonts/D2Coding-Regular.woff2'",
+      "targetFaceOrPolicy": "unavailable: no CanvasKit SFNT source for 'fonts/NotoSerifKR-Regular.woff2'",
       "conditions": {
         "profile": "canvaskit-sfnt"
       },
@@ -10018,11 +10016,10 @@ enum RhwpNativeFontMatcherSource {
           "sources": [
             {
               "aliases": [
-                "\uAD74\uB9BC\uCCB4",
                 "\uBC14\uD0D5\uCCB4",
-                "D2Coding"
+                "Noto Serif KR"
               ],
-              "url": "fonts/D2Coding-Regular.woff2"
+              "url": "fonts/NotoSerifKR-Regular.woff2"
             }
           ],
           "unavailableFonts": []
@@ -10031,11 +10028,10 @@ enum RhwpNativeFontMatcherSource {
           "sources": [
             {
               "aliases": [
-                "\uAD74\uB9BC\uCCB4",
                 "\uBC14\uD0D5\uCCB4",
-                "D2Coding"
+                "Noto Serif KR"
               ],
-              "url": "fonts/D2Coding-Regular.woff2"
+              "url": "fonts/NotoSerifKR-Regular.woff2"
             }
           ],
           "unavailableFonts": []
@@ -14203,7 +14199,7 @@ enum RhwpNativeFontMatcherSource {
       }
     },
     {
-      "ruleId": "rule.studio-supply.95f071bf284bacec28b6.canvaskit",
+      "ruleId": "rule.studio-supply.d2coding-7688.canvaskit",
       "sourceBoundaryId": "studio-supply.font-list",
       "relationType": "supply-source",
       "decisionPlane": "supply",
@@ -14225,7 +14221,6 @@ enum RhwpNativeFontMatcherSource {
             {
               "aliases": [
                 "\uAD74\uB9BC\uCCB4",
-                "\uBC14\uD0D5\uCCB4",
                 "D2Coding"
               ],
               "url": "fonts/D2Coding-Regular.woff2"
@@ -14238,7 +14233,6 @@ enum RhwpNativeFontMatcherSource {
             {
               "aliases": [
                 "\uAD74\uB9BC\uCCB4",
-                "\uBC14\uD0D5\uCCB4",
                 "D2Coding"
               ],
               "url": "fonts/D2Coding-Regular.woff2"

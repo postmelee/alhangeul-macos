@@ -1,10 +1,10 @@
 lock_version = 2
 rhwp_repo = "https://github.com/edwardkim/rhwp.git"
 rhwp_ref_kind = "release-tag"
-rhwp_release_tag = "v0.9.1"
-rhwp_commit = "981ce66b4183b13c1a3b5907e04a8969c8c42034"
+rhwp_release_tag = "v0.9.2"
+rhwp_commit = "c5208776a4d6c53eb228ad240a5253f79934eb19"
 rhwp_enabled_features = "native-skia"
-built_at = "2026-11-20T15:09:01Z"
+built_at = "2026-12-08T17:35:10Z"
 ffi_symbols_file = "rhwp-ffi-symbols.txt"
 
 [[artifacts]]
@@ -14,5 +14,5 @@ size = 8168
 
 [[artifacts]]
 path = "Frameworks/universal/librhwp.a"
-sha256 = "62213bea5d8a419db36ec5a44c8bea21d979bc11b4ac72096c9f9cb0582a7907"
-size = 400886288
+sha256 = "3f56620d90ff60ffba5765df67102d0f3c6b5884fdf0e81512e716af4c262374"
+size = 402512128

@@ -1,22 +1,22 @@
 {
   "schema": 1,
   "studio_build_command": "node scripts/build-rhwp-studio.mjs --upstream-dir <checkout>",
-  "source_resolved_commit": "981ce66b4183b13c1a3b5907e04a8969c8c42034",
+  "source_resolved_commit": "c5208776a4d6c53eb228ad240a5253f79934eb19",
   "adapter_files": {
-    "scripts/build-rhwp-studio.mjs": "628044a4c70998cdd852bcd3a96378859727ef6b207cfcf308d21e36e4d424d6",
+    "scripts/build-rhwp-studio.mjs": "6fb7d4540b152bfefc79bb45771216337f242b4a19a5b07de4ff12e142834126",
     "scripts/studio-font-menu-adapter.mjs": "5352d4f787db4b4b9262f456c703804fa60b823dd9a01ad9f06f416373395fdb",
     "scripts/studio-initial-render-adapter.mjs": "0736a04eea7151e8194107adbac7f3dd72f3db1b13b50663f6f456884420d726"
   },
   "sources": [
     {
       "path": "src/core/local-fonts.ts",
-      "original_sha256": "31afb48f00f66dc76ebea9b2e089489da572e65a73be3e5cbe786f16debff8cd",
-      "adapted_sha256": "3638f5fb3ec2b0c2a327ffb83a9edb41bcfae4881b09f1df9a50e88abd1f7b4b"
+      "original_sha256": "b48ae4538bd075d0bc57236d58ccb9920a37f94785fa49ebf5ef6626ed936cf5",
+      "adapted_sha256": "7b3f29baccd793e18334b644df07133ee4a1c771b9f3b7b50f9663ed7004c9d9"
     },
     {
       "path": "src/ui/toolbar.ts",
-      "original_sha256": "c002d7d96f9dde577328f476ff9d23ebe436a33cf38602dc6ac6795896987467",
-      "adapted_sha256": "f7f6caa7907817687a7eca93b587038bca7eb320693529bba0eba101d46ff770"
+      "original_sha256": "96b89c5f9c4029effa701f1905805ed0b235d873cf951235c5cff463caaa7fd3",
+      "adapted_sha256": "ec7ab786b67d274b03f7ed54b2d5253355487f7ed69d304885a8eb5449586d4a"
     },
     {
       "path": "src/ui/options-dialog.ts",
@@ -25,13 +25,13 @@
     },
     {
       "path": "src/main.ts",
-      "original_sha256": "34bb7038bdbe4fcd51d8781e677575ef1f3b7515228c7c0a1c98fb29ca3455e6",
-      "adapted_sha256": "da1300a4a03efdb890a5d75ef5ba7bd4ad48c5d5fab1bd8bbae88f98c31af579"
+      "original_sha256": "164e8f560ba6a425296b8c55febe579f815219677d7adccd2955da979a498011",
+      "adapted_sha256": "efc76fd250c3fafbab62737bf0de0a915b9750483ef59ce176c3364f470c80b2"
     },
     {
       "path": "src/core/wasm-bridge.ts",
-      "original_sha256": "49f08ccd2ee748fbe1989cdfa7cb453b7852b65d559b581c048fd4602adecb66",
-      "adapted_sha256": "f07e88c4087be1cd522275431757bfcbf31b17ba1f4bb4e6985178084b210b99"
+      "original_sha256": "643bfef8953733f76afad9aff0e79e04ba4612dfb392b42f58b0453e469848f4",
+      "adapted_sha256": "2338fc7c17adfeaf704025d8c9449e4130ddd4f7698e8d384972bf0fc9b25816"
     },
     {
       "path": "src/view/canvas-view.ts",
