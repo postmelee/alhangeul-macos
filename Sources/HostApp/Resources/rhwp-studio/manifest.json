@@ -2,14 +2,14 @@
   "name": "rhwp-studio",
   "source_repository": "https://github.com/edwardkim/rhwp.git",
   "source_ref_kind": "release-tag",
-  "source_release_tag": "v0.9.1",
-  "source_resolved_commit": "981ce66b4183b13c1a3b5907e04a8969c8c42034",
-  "source_cargo_lock_sha256": "ae99dccf1a7c155ecfddd99b446dd0aa4a631b94e9a6404c653c9adde95c31eb",
-  "wasm_build_command": "docker-compose --env-file .env.docker run --rm wasm",
+  "source_release_tag": "v0.9.2",
+  "source_resolved_commit": "c5208776a4d6c53eb228ad240a5253f79934eb19",
+  "source_cargo_lock_sha256": "455d0f5745675b7d60cf0a1674f34dccc413384f9a6fe75320bd586e774b8a25",
+  "wasm_build_command": "scripts/wasm-pack-locked.sh --target web",
   "recommended_wasm_build_command": "docker-compose --env-file .env.docker run --rm wasm",
-  "actual_wasm_build_command": "docker-compose --env-file .env.docker run --rm wasm",
+  "actual_wasm_build_command": "scripts/wasm-pack-locked.sh --target web",
   "studio_build_command": "node scripts/build-rhwp-studio.mjs --upstream-dir <checkout>",
-  "studio_font_menu_adapter_sha256": "bc70a99f39f2604d0e0c6675e7cb7cd275010f3a1acc875eefcbebe75dee11bd",
+  "studio_font_menu_adapter_sha256": "68617f5daf3d0d47a6baa87e144941bd5d5fc07a70d49960cddd9a9f9ed0eca5",
   "copied_from": "rhwp-studio/dist",
   "excluded_paths": [
     "samples/"
@@ -18,24 +18,24 @@
     "alhangeul-wkwebview-overrides.css",
     "fonts/FONTS.md"
   ],
-  "copied_file_count": 108,
-  "copied_total_bytes": 99887176,
+  "copied_file_count": 107,
+  "copied_total_bytes": 102835030,
   "entrypoints": {
     "index_html": {
       "path": "index.html",
-      "sha256": "7b443afe4c10bb8e29d955c6981fbff64514b81b04587a3e28a60ba1b1f0a5cc"
+      "sha256": "d6946787a8ab29415e06e2c99595953702d86d8c035d252a6f7ad4b3a6d9b360"
     },
     "main_js": {
-      "path": "assets/index-BSPiXcqa.js",
-      "sha256": "55cd39f8ef6de11774a2a21bea8997bdc585e1cbbebbba03c45e5a457e7f37d2"
+      "path": "assets/index-DD-EsxNI.js",
+      "sha256": "58ac134f97b7fec7caece03fd786a4d59ebc9ee4454ee440488739427eaee477"
     },
     "main_css": {
-      "path": "assets/index-Bqn-gcq0.css",
-      "sha256": "99cd7c98ac4082a618859d5e23ab7067bb25820dc5f84587d43d0cc4ebf92798"
+      "path": "assets/index-CNe2P9v2.css",
+      "sha256": "59f91161cc9f79591f0968e22e4b6e1c95b975d4107d74d5ef32c6f5fc3eff9e"
     },
     "wasm": {
-      "path": "assets/rhwp_bg-DL0jdWEQ.wasm",
-      "sha256": "634b92b52e635a54f6f5968bbb45dbafdf0849f0fb5e28fbedb2e5560eb8d68c"
+      "path": "assets/rhwp_bg-ybhaOBP_.wasm",
+      "sha256": "808e56dc91dca7757f0fa5e964b69fcd1edb72370014ae82f9c9551967e6d399"
     }
   }
 }
