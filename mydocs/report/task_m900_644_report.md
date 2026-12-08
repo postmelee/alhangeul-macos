@@ -30,12 +30,14 @@
 | `node --test scripts/ci/test-studio-font-*.cjs` | 통과 (34/34) |
 | `node scripts/build-rhwp-studio.mjs --upstream-dir build.noindex/rhwp-upstream-v092` | 통과 (`tsc` + Vite build) |
 | `./scripts/verify-rhwp-studio-assets.sh --upstream-dir ... --tag v0.9.2 --commit c5208776...` | 통과 |
+| `node scripts/build-native-font-matcher.mjs --verify --upstream-dir ...` | 통과 (10 pinned modules) |
 | `./scripts/build-rust-macos.sh --verify-portable` | 통과 |
 | `./scripts/verify-rhwp-core-build-info.sh` & `./scripts/ci/test-rhwp-core-build-info.sh` | 통과 |
 | `./scripts/verify-render-tree-golden.sh` & `scripts/ci/test-render-tree-golden.py` | 통과 (21/21) |
 | `scripts/ci/update-rhwp-readme-badge.py --check` | 통과 |
 | `./scripts/check-no-appkit.sh` | 통과 |
 | `xcodegen generate` + `xcodebuild -scheme HostApp -configuration Debug build` | 통과 (`BUILD SUCCEEDED`) |
+| `scripts/verify-spotlight-importer.sh` & `bash scripts/test-studio-output.sh` | 통과 (83/83 tests) |
 | `./scripts/validate-stage3-render.sh` | 통과 (`KTX.hwp`, `request.hwp`, `exam_kor.hwp`) |
 
 ## 후속 작업
