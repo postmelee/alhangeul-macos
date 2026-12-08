@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 공개 host provider를 기존 메뉴에 연결하는 재현 가능한 Studio 빌드/증명 검증.
-import {readFileSync, writeFileSync, cpSync, mkdirSync, mkdtempSync, symlinkSync, rmSync, existsSync} from 'node:fs';
+import {readFileSync, writeFileSync, cpSync, mkdirSync, mkdtempSync, readdirSync, symlinkSync, rmSync, existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
@@ -67,8 +67,9 @@ try {
     try {
       // Studio 밖의 상대 import도 같은 upstream checkout을 읽도록 디렉터리 구조를 유지한다.
       mkdirSync(checkDir);
-      for (const name of ['assets', 'rhwp-shared', 'src']) {
-        symlinkSync(resolve(upstream, name), resolve(checkRoot, name), 'dir');
+      for (const entry of readdirSync(upstream, {withFileTypes: true})) {
+        if (entry.name === 'rhwp-studio' || entry.name === '.git') continue;
+        symlinkSync(resolve(upstream, entry.name), resolve(checkRoot, entry.name));
       }
       cpSync(resolve(studio, 'src'), resolve(checkDir, 'src'), {recursive: true});
       cpSync(resolve(studio, 'types'), resolve(checkDir, 'types'), {recursive: true});
