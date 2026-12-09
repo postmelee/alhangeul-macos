@@ -30,6 +30,8 @@
 - **Gate 6 공개 DMG 대조**: 인증 없는 공개 URL 직접 다운로드 SHA-256 일치 확인
 - **Gate 9 Homebrew Cask**: [postmelee/homebrew-tap#9](https://github.com/postmelee/homebrew-tap/pull/9) 병합 및 `brew style` / `brew audit` 통과
 
-## 미실행 수동 확인 범위
+## 실기기 추가 검증 및 잔여 범위
 
-- 실제 Mac GUI 문서 열기 및 Finder Quick Look·썸네일 육안 확인, 기존 `v0.2.8`에서의 Sparkle UI 실업데이트, `brew install`/`brew upgrade` 실기기 교체, Intel Mac 실기기 및 macOS 12 GUI는 자동 릴리즈 흐름에서 미실행으로 [v0.2.9 릴리즈 기록](../release/v0.2.9.md)에 분리 기록함.
+- **실기기 Sparkle 업데이트 및 확장 갱신**: macOS 26.5.2 (25F84) Apple Silicon에서 `v0.2.8 (26)` → `v0.2.9 (27)` Sparkle UI 실업데이트 후 실행 파일·importer SHA-256, `stapler`/`spctl`, `scripts/smoke-sparkle-extension-refresh.sh` (`Registration repair used: 0`) 통과.
+- **실기기 Homebrew Cask 업그레이드·신규 설치**: `brew upgrade --cask postmelee/tap/alhangeul` (`0.2.8 → 0.2.9`) 및 일반 제거(`--zap` 미사용) 후 `brew install --cask postmelee/tap/alhangeul` 신규 설치 모두 동일한 버전/빌드(`0.2.9 / 27`), 해시, 서명, 확장 갱신 통과.
+- **미실행 잔여 범위**: Intel Mac 실기기 및 최소 지원 OS(macOS 12) GUI는 검증 기기 제약으로 미실행([v0.2.9 릴리즈 기록](../release/v0.2.9.md)에 분리 기록).
