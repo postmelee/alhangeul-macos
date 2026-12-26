@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "commit": "c5208776a4d6c53eb228ad240a5253f79934eb19",
+  "commit": "d29161a12171a8dab4982089752b25414fd2bd4f",
   "compiler": "esbuild 0.25.12",
   "adapters": {
     "scripts/build-native-font-matcher.mjs": "03a79852d4f285273bba1c0a970d3ba32435c52efc1cb80f87652506a1c05271",
@@ -9,14 +9,15 @@
   "sources": {
     "rhwp-studio/src/core/browser-font-cmap.ts": "ec3480a3885a8b5da3764e15514da7a10ef6eda997c0967fa5d1677e2ec3126d",
     "rhwp-studio/src/core/canvas-font-raw.ts": "15337a692ea0fc6ff5c58af20de502b0cd1d06bb73b8c5012c82bb9c006cfbd9",
-    "rhwp-studio/src/core/font-loader.ts": "3c503a5328954fb1fdf2fbc1649e75b920c3252e9212c978053aa55087a66814",
+    "rhwp-studio/src/core/font-loader.ts": "2cab67e24a6535a8d1c2aa65330792ee4102be6c1f8f19da7f2773ec6b56c011",
     "rhwp-studio/src/core/font-rule-runtime.ts": "4e4ec7c6e53f077f2d91eb4a9c0cee5a2c40329c23da80f160713e9bd6a64f28",
     "rhwp-studio/src/core/generated/font-rule-projections/canvas2d-paint.ts": "7ef40df25b56b34840b095695f4b53ad140f18e90884a7c3cc25451a711af4d1",
     "rhwp-studio/src/core/generated/font-rule-projections/canvaskit-sfnt.ts": "4e75309e44400b6fdb376362caeddbd88f1b80c771083a9a1684e974768635d6",
     "rhwp-studio/src/core/generated/font-rule-projections/webfont-supply.ts": "ba737bcb68911b3bb31b8d609e4fe9efb158468446ba911e7d639b5048701f1d",
     "rhwp-studio/src/core/host-font-provider.ts": "c6009d2fd511ef938e6a9c30f967b49f59c0f7546828f4a8fc7060904f8308a2",
-    "rhwp-studio/src/core/local-fonts.ts": "b48ae4538bd075d0bc57236d58ccb9920a37f94785fa49ebf5ef6626ed936cf5",
-    "rhwp-studio/src/core/sfnt-face.ts": "022d09bf3fbed8684f6e973fcd4174c94910ee80dafebc6094f80caaaea6bf91"
+    "rhwp-studio/src/core/local-fonts.ts": "b9148df6ee886b9f0bae60faccc5883b52bc0020a3f11a9780fd34a94591acdf",
+    "rhwp-studio/src/core/sfnt-face.ts": "022d09bf3fbed8684f6e973fcd4174c94910ee80dafebc6094f80caaaea6bf91",
+    "rhwp-studio/src/core/sfnt-names.ts": "24513dea73c6e15c94a55ef45861856503243022303d284955c8eefc481c8c79"
   },
-  "outputSHA256": "4ddfc50edb1a5d724cb4f20720731dd7e7262edc2c26f50a2b0f3b1906316c98"
+  "outputSHA256": "badb6e8739c25a9a26967995b2899781f86bee80d450a76e6f41823ff47efbfc"
 }

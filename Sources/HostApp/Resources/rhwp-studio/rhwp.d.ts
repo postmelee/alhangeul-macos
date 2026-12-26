@@ -49,6 +49,10 @@ export class HwpDocument {
      */
     addBookmarkAt(place_json: string, char_offset: number, name: string): string;
     /**
+     * Advance at paragraph boundaries and expose only pages whose flow is closed.
+     */
+    advanceViewportLayout(through_page_index: number, paragraph_budget: number): string;
+    /**
      * [#5959] 셀/zone border_fill_id 직접 대입 (undo·redo 전용).
      *
      * 스타일 테이블을 건드리지 않고 execute 의 변경 기록을 되돌린다.
@@ -67,6 +71,12 @@ export class HwpDocument {
      * 스타일을 적용한다 (셀 내 문단).
      */
     applyCellStyle(sec_idx: number, parent_para_idx: number, control_idx: number, cell_idx: number, cell_para_idx: number, style_id: number): string;
+    /**
+     * 스타일을 적용한다 (셀 경로의 문단, 표 안의 표 칸).
+     *
+     * 한 단계 경로는 `applyCellStyle` 과 같다.
+     */
+    applyCellStyleByPath(sec_idx: number, parent_para_idx: number, path_json: string, style_id: number): string;
     /**
      * 글자 서식을 적용한다 (본문 문단).
      */
@@ -176,6 +186,7 @@ export class HwpDocument {
     buildFontEnvironmentFromAvailablePrograms(json: string): string;
     cancelDeferredPagination(): boolean;
     canvasMetricsActive(): boolean;
+    canvasMetricsCoverBodyParagraph(document: number, fonts: number, section: number, paragraph: number): boolean;
     /**
      * 삭제 직전 문단 범위 원본을 조각으로 보관한다 (#5769).
      *
@@ -184,7 +195,7 @@ export class HwpDocument {
      */
     captureDeleteRange(section_idx: number, start_para: number, end_para: number): number;
     /**
-     * 그림 리사이즈 전에 원본 변환만 보관한다.
+     * 그림 리사이즈 전에 원본 변환과 필요한 본문 줄 상태를 보관한다.
      */
     capturePictureTransform(target_json: string): number;
     /**
@@ -211,6 +222,19 @@ export class HwpDocument {
      */
     clearActiveField(): void;
     /**
+     * 표 칸 배경 그림을 지운다. 테두리·대각선은 그대로 두고 그림 채우기만 뺀다.
+     * 칸에 그림이 없으면 `changes` 가 비고 문서는 그대로다.
+     * 반환: JSON `{"ok":true,"changes":[...],"zones":[],"borderFillLenBefore":N,
+     * "docInfoDirtyBefore":bool}` (되돌리기는 `setCellBackgroundImage` 와 같다)
+     */
+    clearCellBackgroundImage(section_idx: number, parent_para_idx: number, control_idx: number, cell_idx: number): string;
+    /**
+     * 경로가 가리키는 표의 칸 배경 그림을 지운다 (`clearCellBackgroundImage`의 경로판).
+     *
+     * `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+     */
+    clearCellBackgroundImageByPath(section_idx: number, parent_para_idx: number, cell_path_json: string, cell_idx: number): string;
+    /**
      * 내부 클립보드를 초기화한다.
      */
     clearClipboard(): void;
@@ -222,9 +246,18 @@ export class HwpDocument {
     clearMetafileFonts(): void;
     clearNativePuaFonts(): void;
     /**
+     * 문단의 명시적 쪽 나눔만 해제한다. 다른 나눔 속성은 보존하며,
+     * 변경할 명시적 쪽 나눔이 없으면 false를 반환한다.
+     */
+    clearPageBreakAtParagraphStart(section_idx: number, para_idx: number): boolean;
+    /**
      * 페이지별 host FontFace 공급의 수명이 끝나면 그 주 프로그램 증거를 폐기한다.
      */
     clearPrintFontPrimary(family: string): void;
+    /**
+     * Release the document's render caches; the document remains loaded.
+     */
+    clearRenderCaches(): void;
     /**
      * 셀 블록이 덮은 칸들의 글을 비운다 — `Run("TableDeleteCell")`. 규약은 merge 와 같다.
      */
@@ -296,6 +329,10 @@ export class HwpDocument {
      * 반환값: JSON `{"ok":true,"text":"<plain_text>"}`
      */
     copySelectionLogical(section_idx: number, start_para_idx: number, start_logical_offset: number, end_para_idx: number, end_logical_offset: number): string;
+    /**
+     * 선택된 직사각형 셀 블록을 일반 클립보드에 복사한다. 경로는 표의 셀 경로다.
+     */
+    copyTableCellRangeByPath(section_idx: number, parent_para_idx: number, cell_path_json: string, start_row: number, start_col: number, end_row: number, end_col: number): string;
     /**
      * 선택된 표 셀 범위를 행/열 바꿈 복사용 내부 버퍼에 저장한다.
      *
@@ -381,7 +418,10 @@ export class HwpDocument {
      * 커서 위치에 표를 삽입한다 (확장, JSON 옵션).
      *
      * options JSON: { sectionIdx, paraIdx, charOffset, rowCount, colCount,
-     *                 treatAsChar?: bool, colWidths?: [u32, ...] }
+     *                 treatAsChar?: bool, colWidths?: [u32, ...], rowHeights?: [u32, ...] }
+     *
+     * `colWidths`·`rowHeights` 는 HWPUNIT 이고 `treatAsChar` 와 상관없이 적용한다. 개수가
+     * 열·행 수와 다르면 무시하고 기본 크기로 만든다.
      */
     createTableEx(options_json: string): string;
     /**
@@ -479,6 +519,10 @@ export class HwpDocument {
      */
     deleteRangeInCell(section_idx: number, parent_para_idx: number, control_idx: number, cell_idx: number, start_cell_para_idx: number, start_char_offset: number, end_cell_para_idx: number, end_char_offset: number): string;
     deleteRangeInCellByPath(section_idx: number, parent_para_idx: number, path_json: string, start_para: number, start_offset: number, end_para: number, end_offset: number): string;
+    /**
+     * 셀 선택 삭제의 논리 캐럿 축 (글자와 인라인 개체를 한 칸씩 센다).
+     */
+    deleteRangeInCellByPathLogical(section_idx: number, parent_para_idx: number, path_json: string, start_para: number, start_offset: number, end_para: number, end_offset: number): string;
     /**
      * `deleteRangeInCell` 의 options object 변형 (#1413).
      *
@@ -614,10 +658,18 @@ export class HwpDocument {
      * 셀 블록의 너비 또는 높이를 같게 맞춘다 (한컴 [표 - 셀 너비를 같게 / 셀 높이를 같게]).
      *
      * 블록은 격자 행·열 범위(양 끝 포함)의 직사각형이고 `axis`는 `"width"` 또는 `"height"`다.
-     * 블록 밖 셀이 제자리를 지키도록 표 격자를 다시 나눈다.
-     * 반환: JSON `{"ok":true,"rowCount":N,"colCount":M,"cellMap":[..]}` — `cellMap[옛 셀 번호]`는 새 셀 번호다.
+     * 블록 밖 셀이 제자리를 지키도록 표 격자를 다시 나눈다. 블록의 셀이 이미 거의 같은 크기면
+     * (50HU 이내) 문서를 바꾸지 않는다.
+     * 반환: JSON `{"ok":true,"changed":B,"rowCount":N,"colCount":M,"cellMap":[..]}` —
+     * `cellMap[옛 셀 번호]`는 새 셀 번호다. `changed`가 `false`면 표를 그대로 두었다.
      */
     equalizeTableCellSizes(section_idx: number, parent_para_idx: number, control_idx: number, start_row: number, start_col: number, end_row: number, end_col: number, axis: string): string;
+    /**
+     * 경로가 가리키는 표에서 셀 블록의 너비 또는 높이를 같게 맞춘다 (`equalizeTableCellSizes`의 경로판).
+     *
+     * `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다. 응답은 평면과 같다.
+     */
+    equalizeTableCellSizesByPath(section_idx: number, parent_para_idx: number, cell_path_json: string, start_row: number, start_col: number, end_row: number, end_col: number, axis: string): string;
     /**
      * 한컴 조판 부호 지우기. `indices_json` 이 `null` 이면 갈래의 자리를 모두, 배열이면
      * `getControlCodes` 가 준 차례 번호의 것만 지운다. `{"ok":true,"count":n}`.
@@ -758,6 +810,10 @@ export class HwpDocument {
      */
     findOrCreateFontIdForLang(lang: number, name: string): number;
     /**
+     * Print and PDF require a final count and the settled page fields.
+     */
+    finishViewportLayout(): void;
+    /**
      * 지연된 페이지네이션을 동기 barrier로 flush하고 최신 페이지 수를 반환한다.
      */
     flushDeferredPagination(): string;
@@ -773,6 +829,10 @@ export class HwpDocument {
      * 공급 후보를 등록하기 전에 실제 cmap를 대조한다. CSS 이름 검사가 아니다.
      */
     fontSupportsText(bytes: Uint8Array, face_index: number, text: string): boolean;
+    /**
+     * 모든 쪽의 정보를 문서 순서의 JSON 배열로 반환한다.
+     */
+    getAllPageInfo(): string;
     /**
      * [#4709] SVG 메트릭 face 주석 부착 여부를 반환한다.
      */
@@ -805,7 +865,14 @@ export class HwpDocument {
      */
     getCanvasKitReplayPlan(page_num: number, mode: string): string;
     getCanvasKitReplayPlanWithProfile(page_num: number, mode: string, profile: string): string;
+    getCanvasPageFlowImageOps(page_num: number): string;
     getCanvasPageLayerTree(page: number, profile: string, omit_font_bytes: boolean): string;
+    getCanvasPageOverlayImages(page_num: number): string;
+    /**
+     * Screen replay can recover exact source bytes by key. Other profiles
+     * and the existing getCanvasPageLayerTree keep the inline contract.
+     */
+    getCanvasScreenLayerTreeByKey(page: number, omit_font_bytes: boolean): string;
     /**
      * 문서에 저장된 캐럿 위치를 반환한다 (문서 로딩 시 캐럿 자동 배치용).
      *
@@ -837,6 +904,10 @@ export class HwpDocument {
      * 반환: JSON `{"row":N,"col":N,"rowSpan":N,"colSpan":N}`
      */
     getCellInfoByPath(section_idx: number, parent_para_idx: number, path_json: string): string;
+    /**
+     * 셀 문단의 논리 캐럿 길이. 문자 수 조회는 기존 API를 사용한다.
+     */
+    getCellLogicalLengthByPath(section_idx: number, parent_para_idx: number, path_json: string): number;
     /**
      * 셀 고유 속성을 조회한다.
      *
@@ -900,6 +971,13 @@ export class HwpDocument {
      */
     getCellStyleAt(sec_idx: number, parent_para_idx: number, control_idx: number, cell_idx: number, cell_para_idx: number): string;
     /**
+     * 셀 경로가 가리키는 문단의 스타일을 조회한다 (표 안의 표 칸).
+     *
+     * path_json: `[{"controlIndex":N,"cellIndex":N,"cellParaIndex":N}, ...]`
+     * 반환: JSON `{"id":N,"name":"..."}` — `getCellStyleAt` 과 같은 모양.
+     */
+    getCellStyleAtByPath(sec_idx: number, parent_para_idx: number, path_json: string): string;
+    /**
      * 표 셀의 텍스트 방향을 반환한다 (0=가로, 1=세로/영문눕힘, 2=세로/영문세움).
      */
     getCellTextDirection(section_idx: number, parent_para_idx: number, control_idx: number, cell_idx: number): number;
@@ -945,6 +1023,10 @@ export class HwpDocument {
      * 반환: JSON `{"ok":true,"guide":"안내문","memo":"메모","name":"이름","editable":true}`
      */
     getClickHereProps(field_id: number): string;
+    /**
+     * Export HTML from the same selection fragment as getClipboardText.
+     */
+    getClipboardHtml(): string;
     /**
      * 내부 클립보드의 플레인 텍스트를 반환한다.
      */
@@ -1051,6 +1133,14 @@ export class HwpDocument {
      * Home/End가 이 API로 시각 줄 affinity를 명시한다.
      */
     getCursorRectOnLine(section_idx: number, para_idx: number, line_index: number, at_end: boolean, parent_para_idx: number, control_idx: number, cell_idx: number, cell_para_idx: number): string;
+    /**
+     * `getCursorRectOnLine` 의 셀 경로판 (표 안의 표 칸).
+     *
+     * `at_end=false` 이면 lineIndex 줄의 시작, `at_end=true` 이면 그 줄의 끝을 반환한다.
+     * path_json 은 `getCursorRectByPath` 와 같다. 한 단계 경로는 `getCursorRectOnLine` 의 셀
+     * 호출과 같다.
+     */
+    getCursorRectOnLineByPath(section_idx: number, parent_para_idx: number, path_json: string, line_index: number, at_end: boolean): string;
     getDeclaredFontFallbackRequests(): string;
     /**
      * 편집 화면의 바탕쪽을 흐리게 그릴지 반환한다.
@@ -1143,6 +1233,10 @@ export class HwpDocument {
      * 반환: `[{fieldId, fieldType, name, guide, command, value, location}]`
      */
     getFieldList(): string;
+    /**
+     * HwpCtrl 커서와 같은 스트림 위치로 필드 목록을 조회한다.
+     */
+    getFieldListForCursor(): string;
     /**
      * field_id로 필드 값을 조회한다.
      *
@@ -1253,6 +1347,15 @@ export class HwpDocument {
      */
     getHmlSaveState(): string;
     /**
+     * ←/→ 가 글자처럼 취급한 표를 지나는 자리면 옮겨 갈 캐럿 자리를 돌려준다 (#9748).
+     *
+     * `path_json` 이 `"[]"` 이면 본문 문단 `parent_para_idx`, 아니면 그 셀 경로 끝 칸 문단이 지금
+     * 자리다. `char_offset` 은 논리 자리, `delta` 는 `1`(→) 또는 `-1`(←). 조회만 하며 문서를
+     * 바꾸지 않는다. 해당 없으면 `{"ok":true,"moved":false}`, 옮기면
+     * `{"ok":true,"moved":true,"kind":"enter|exit|after","parentParaIndex":N,"cellPath":[…],"charOffset":N}`.
+     */
+    getHorizontalTableStep(section_idx: number, parent_para_idx: number, path_json: string, char_offset: number, delta: number): string;
+    /**
      * 표시 문자는 Unicode scalar 축이다. 대상 누락 시 본문으로 폴백하지 않는다.
      */
     getHyperlinkContext(target_json: string): string;
@@ -1272,6 +1375,14 @@ export class HwpDocument {
      * 반환: JSON `{"lineIndex":N,"lineCount":N,"charStart":N,"charEnd":N}`
      */
     getLineInfoInCell(section_idx: number, parent_para_idx: number, control_idx: number, cell_idx: number, cell_para_idx: number, char_offset: number): string;
+    /**
+     * 셀 경로가 가리키는 문단의 줄 정보를 반환한다 (표 안의 표 칸).
+     *
+     * path_json: `[{"controlIndex":N,"cellIndex":N,"cellParaIndex":N}, ...]`
+     * 반환: JSON `{"lineIndex":N,"lineCount":N,"charStart":N,"charEnd":N}` — `getLineInfoInCell` 과
+     * 같은 모양. 한 단계 경로는 `getLineInfoInCell` 과 같다.
+     */
+    getLineInfoInCellByPath(section_idx: number, parent_para_idx: number, path_json: string, char_offset: number): string;
     /**
      * 줄이 시작하는 자리들 — `MoveLineBegin`·`MoveLineEnd` 가 딛는 값(코드 유닛).
      */
@@ -1552,6 +1663,21 @@ export class HwpDocument {
      */
     getScanItems(): string;
     /**
+     * Opaque identity of the currently cached source-keyed Screen JSON, if any.
+     * A missing identity always requires a fresh read.
+     */
+    getScreenLayerTreeRevision(page: number, omit_font_bytes: boolean): string | undefined;
+    /**
+     * 같은 문서의 화면 무효화를 0부터 시작하는 쪽 번호로 반환한다. 첫 조회나
+     * 변경 이력이 끊긴 경우 full이 참이다. 문서 교체·쪽 수·글꼴은 별도로 확인한다.
+     */
+    getScreenPageChanges(since: string): string;
+    /**
+     * A hit or control query depends on a complete layout and the current document.
+     * Never reuse its result across edits in a batch or partial pagination.
+     */
+    getScreenQueryRevision(page: number): string | undefined;
+    /**
      * 구역(Section) 수를 반환한다.
      */
     getSectionCount(): number;
@@ -1826,6 +1952,10 @@ export class HwpDocument {
      */
     getValidationWarnings(): string;
     /**
+     * 화면으로 보낼 한 쪽의 실제 paint가 소비하는 글꼴 목록.
+     */
+    getViewportPageFontFamilies(page_num: number): string;
+    /**
      * 지금 단어의 끝 — `MoveWordEnd` 가 가는 자리(다음 공백 글자의 자리).
      */
     getWordEnd(list_id: number, para_in_list: number, pos: number): string;
@@ -1976,6 +2106,11 @@ export class HwpDocument {
      */
     insertColumnBreak(section_idx: number, para_idx: number, char_offset: number): string;
     /**
+     * 표 셀(중첩 표 포함) 문단에 단 나누기 삽입 (셀 안 Ctrl+Shift+Enter, #9747).
+     * `path_json`은 `...ByPath` API의 셀 경로다.
+     */
+    insertColumnBreakByPath(section_idx: number, parent_para_idx: number, path_json: string, char_offset: number): string;
+    /**
      * 미주를 삽입한다.
      */
     insertEndnote(section_idx: number, para_idx: number, char_offset: number): string;
@@ -2027,6 +2162,12 @@ export class HwpDocument {
      * 새 번호 지정 컨트롤 삽입 (쪽 > 새 번호로 시작)
      */
     insertNewNumber(section_idx: number, para_idx: number, char_offset: number, start_num: number): string;
+    /**
+     * 표 셀(중첩 표 포함) 문단에 새 번호 지정 컨트롤 삽입 (#9747).
+     * `path_json`은 `...ByPath` API의 셀 경로이고 `start_num`은 `insertNewNumber`와 같다.
+     * `char_offset`은 Studio 캐럿 자리다(글자처럼 취급한 개체도 한 칸).
+     */
+    insertNewNumberByPath(section_idx: number, parent_para_idx: number, path_json: string, char_offset: number, start_num: number): string;
     /**
      * 강제 쪽 나누기 삽입 (Ctrl+Enter)
      */
@@ -2241,6 +2382,14 @@ export class HwpDocument {
      */
     mergeTableWithNext(section_idx: number, parent_para_idx: number, control_idx: number): string;
     /**
+     * 경로가 가리키는 표에 같은 칸(글상자)의 다음 표를 이어 붙인다
+     * (`mergeTableWithNext`의 경로판).
+     *
+     * `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+     * 반환값: JSON `{"ok":true,"rowCount":<N>}`
+     */
+    mergeTableWithNextByPath(section_idx: number, parent_para_idx: number, cell_path_json: string): string;
+    /**
      * 꺾인·곡선 연결선의 가운데 점(안쪽 제어점 둘)을 그 축으로 옮긴다 (HWPUNIT 거리).
      * 축은 `getShapeProperties`의 `connectorMidAxis`("x"·"y")이며, 그 축의 거리만 쓴다.
      */
@@ -2273,6 +2422,25 @@ export class HwpDocument {
      * options JSON 키: `{ sec, para, ci, sx, sy, ex, ey }` (좌표는 i32). positional 과 동일 동작.
      */
     moveLineEndpointEx(options_json: string): string;
+    /**
+     * 셀 블록의 현재 칸 오른쪽(아래) 경계를 블록이 덮는 행(열)에서만 옮긴다 (한/글 셀 블록 +
+     * Shift+방향키: 고른 칸만 크기를 바꾸고 표 크기는 그대로).
+     *
+     * `axis`가 `"width"`면 `cell_idx` 칸의 오른쪽 경계를 `block_start..=block_end` 행에서,
+     * `"height"`면 아래 경계를 그 범위의 열에서 `delta`(HWPUNIT, 오른쪽·아래가 +)만큼 옮긴다.
+     * 경계에 닿은 이웃 칸이 그만큼 줄거나 늘고, 블록 밖 행(열)의 경계는 제자리에 남아 표 격자를
+     * 다시 나눈다. 줄어드는 칸은 내용 높이(너비는 최소 칸 크기)까지만 줄인다.
+     * 반환: JSON `{"ok":true,"changed":false}`(마지막 열·행이거나 더 옮길 수 없음, 문서 그대로) 또는
+     * `{"ok":true,"changed":true,"rowCount":N,"colCount":M,"cellMap":[..]}` —
+     * `cellMap[옛 칸 번호]`는 새 칸 번호다.
+     */
+    moveTableCellEdge(section_idx: number, parent_para_idx: number, control_idx: number, cell_idx: number, block_start: number, block_end: number, axis: string, delta: number): string;
+    /**
+     * 경로가 가리키는 표에서 칸 경계를 옮긴다 (`moveTableCellEdge`의 경로판).
+     *
+     * `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+     */
+    moveTableCellEdgeByPath(section_idx: number, parent_para_idx: number, cell_path_json: string, cell_idx: number, block_start: number, block_end: number, axis: string, delta: number): string;
     /**
      * 표의 위치 오프셋(vertical_offset, horizontal_offset)을 이동한다.
      *
@@ -2320,6 +2488,10 @@ export class HwpDocument {
      * HWP 파일 바이트를 로드하여 문서 객체를 생성한다.
      */
     constructor(data: Uint8Array);
+    /**
+     * Studio worker entry point. The constructor above retains synchronous layout.
+     */
+    static openForViewport(data: Uint8Array, password?: Uint8Array | null): HwpDocument;
     /**
      * 비밀번호로 보호된 HWP/HWPX 파일을 비밀번호와 함께 로드한다.
      *
@@ -2492,6 +2664,10 @@ export class HwpDocument {
     registerPrintFontPrimary(family: string, bytes: Uint8Array, index: number, complete: boolean): void;
     registerTextFontGlyphCoverage(family: string, bytes: Uint8Array, face_index: number): boolean;
     /**
+     * Release one page's cached render representations without editing the document.
+     */
+    releasePageCache(page_num: number): void;
+    /**
      * 띄운 그림을 다른 문단·셀 문단으로 옮겨 붙인다 (다른 쪽으로 끌어 놓기).
      * 셀 경로 JSON 이 `[]` 이면 본문 문단이다.
      */
@@ -2508,6 +2684,12 @@ export class HwpDocument {
      * 커서 위치의 누름틀 필드를 제거한다 (본문 문단).
      */
     removeFieldAt(section_idx: number, para_idx: number, char_offset: number): string;
+    /**
+     * 커서 위치의 누름틀 필드를 제거한다 (중첩 표까지 cellPath 로 가리킨 문단).
+     *
+     * `pathJson` 은 `insertClickHereFieldByPath` 와 같다.
+     */
+    removeFieldAtByPath(section_idx: number, parent_para_idx: number, path_json: string, char_offset: number): string;
     /**
      * 커서 위치의 누름틀 필드를 제거한다 (셀/글상자 내 문단).
      */
@@ -2614,9 +2796,19 @@ export class HwpDocument {
      */
     renderPageToCanvasStrictOutlineWithProfile(page_num: number, canvas: HTMLCanvasElement, scale: number, profile: string): string;
     /**
+     * Replay the same screen layer tree and Canvas2D operations in a dedicated worker.
+     */
+    renderViewportPageToCanvas(page_num: number, canvas: OffscreenCanvas, scale: number): void;
+    /**
      * 전체 치환
      */
     replaceAll(query: string, new_text: string, case_sensitive: boolean): string;
+    /**
+     * 각주·미주·머리말·꼬리말의 글을 모두 바꾼다. 본문은 `replaceAll` 이 바꾼다.
+     *
+     * 반환: `{"ok":true,"count":N}`
+     */
+    replaceAllInNotesHeaders(query: string, new_text: string, case_sensitive: boolean): string;
     replaceBodyTextLocal(section_idx: number, para_idx: number, char_offset: number, delete_count: number, text: string): string;
     replaceHyperlinkTextEx(options_json: string): boolean;
     /**
@@ -2677,9 +2869,29 @@ export class HwpDocument {
      */
     saveSnapshot(): number;
     /**
+     * [#10403] 표 개체 손잡이(e·s·se) 끌기 — 경로가 가리키는 표를 새 표 크기(HWPUNIT, 표 선언 크기 기준)로
+     * 비례 조절한다.
+     *
+     * `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다(깊이 1 이면 본문 표).
+     * 0 이하인 방향은 그대로 둔다. 응답: `{"ok":true,"changed":bool}`.
+     */
+    scaleTableByPath(section_idx: number, parent_para_idx: number, cell_path_json: string, new_width: number, new_height: number): string;
+    /**
+     * 리사이즈가 발행한 줄의 차이만 저널에 남긴다.
+     */
+    sealPictureTransform(id: number): void;
+    /**
      * 문서 전체 검색 (모든 매치 반환)
      */
     searchAllText(query: string, case_sensitive: boolean, include_cells: boolean): string;
+    /**
+     * 각주·미주·머리말·꼬리말에서 글을 모두 찾는다. 본문은 `searchAllText` 가 찾는다.
+     *
+     * 반환: `[{"area":"footnote"|"endnote"|"header"|"footer","applyTo"?,"sec","para",
+     * "cellPath":[{"controlIndex","cellIndex","cellParaIndex"}],"charOffset","length"}]`
+     * `applyTo` 는 머리말·꼬리말에만 있다.
+     */
+    searchNoteHeaderText(query: string, case_sensitive: boolean): string;
     /**
      * 문서 텍스트 검색
      *
@@ -2728,6 +2940,23 @@ export class HwpDocument {
      * (한컴 의미론: 저장 시점 캐럿). 범위 밖 위치는 무시 — 저장을 막지 않는다.
      */
     setCaretPosition(section_idx: number, para_idx: number, char_offset: number): void;
+    /**
+     * 표 칸 배경을 그림으로 채운다 — 한/글 [표/셀 속성]→[테두리/배경]→[배경]→[그림]
+     * (크기에 맞추어).
+     *
+     * 칸의 테두리·대각선은 그대로 두고 채우기만 그림으로 바꾼 BorderFill 을 칸에 단다.
+     * 다른 칸 배경과 같은 그림(바이트·확장자)이면 그림 자원과 BorderFill 을 함께 쓴다.
+     * 반환: JSON `{"ok":true,"changes":[{cellIdx,beforeId,afterId}],"zones":[],
+     * "borderFillLenBefore":N,"docInfoDirtyBefore":bool,"binDataId":M}` — 되돌리기는
+     * `setCellProperties` 와 같이 `applyCellBorderFillIds` + `removeBorderFillTails` 로 한다.
+     */
+    setCellBackgroundImage(section_idx: number, parent_para_idx: number, control_idx: number, cell_idx: number, image_data: Uint8Array, extension: string): string;
+    /**
+     * 경로가 가리키는 표의 칸 배경을 그림으로 채운다 (`setCellBackgroundImage`의 경로판).
+     *
+     * `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+     */
+    setCellBackgroundImageByPath(section_idx: number, parent_para_idx: number, cell_path_json: string, cell_idx: number, image_data: Uint8Array, extension: string): string;
     /**
      * 셀 내 문단의 paraShapeId를 직접 설정한다.
      */
@@ -3014,6 +3243,10 @@ export class HwpDocument {
     setPrintPngFullColor(enabled: boolean): void;
     setPrintPngRgb555(enabled: boolean): void;
     /**
+     * Limit retained pages in the render caches. Zero keeps the existing byte budgets only.
+     */
+    setRenderCacheLimit(max_pages: number): void;
+    /**
      * 구역 정의(SectionDef)를 변경하고 재페이지네이션한다.
      *
      * 원고지 키: `lineGrid`·`charGrid`(줄·글자 격자, HWPUNIT, 0은 끔), `wonggojiFormat`(원고지 정서법).
@@ -3075,6 +3308,7 @@ export class HwpDocument {
      * 표 셀·글상자·머리말/꼬리말 안 도형에 글상자를 붙이거나 뗀다(경로는 `setCellShapePropertiesByPath`와 같다).
      */
     setTextBoxAtByPath(section_idx: number, parent_para_idx: number, cell_path_json: string, inner_control_idx: number, attach: boolean): string;
+    setViewportEditingPage(page: number): void;
     /**
      * 디버그 오버레이 표시 여부를 설정한다.
      */
@@ -3137,6 +3371,15 @@ export class HwpDocument {
      */
     splitTable(section_idx: number, parent_para_idx: number, control_idx: number, at_row: number): string;
     /**
+     * 경로가 가리키는 표를 지정 행에서 두 개로 나눈다 (`splitTable`의 경로판).
+     * 두 표는 같은 칸(글상자) 안에 남는다.
+     *
+     * `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+     * 반환값: JSON `{"ok":true,"frontRows":<N>,"backCellParaIdx":<K>}` — `K`는 그 칸에서 뒤
+     * 표가 든 문단 번호다. 깊이 1이면 `splitTable`의 반환(`backParaIdx`)을 그대로 돌려준다.
+     */
+    splitTableByPath(section_idx: number, parent_para_idx: number, cell_path_json: string, at_row: number): string;
+    /**
      * 병합된 셀을 나눈다 (split).
      *
      * 반환값: JSON `{"ok":true,"cellCount":<N>}`
@@ -3190,6 +3433,10 @@ export class HwpDocument {
      * 대형 표 continuation을 fragment budget만큼 전진한다.
      */
     stepDeferredPagination(fragment_budget: number): string;
+    /**
+     * Supply a browser-decoded image for worker Canvas2D, or release its decoded storage.
+     */
+    supplyViewportImage(key: string, canvas?: OffscreenCanvas | null): void;
     /**
      * 현재 WASM 빌드에서 PDF 입력을 사용할 수 있는지 문서 생성 전에 조회한다.
      */
@@ -3264,6 +3511,7 @@ export class HwpDocument {
 export class HwpViewer {
     free(): void;
     [Symbol.dispose](): void;
+    clearRenderCaches(): void;
     /**
      * 뷰어 생성
      */
@@ -3276,6 +3524,7 @@ export class HwpViewer {
      * 대기 중인 렌더링 작업 수
      */
     pendingTaskCount(): number;
+    releasePageCache(page_num: number): void;
     /**
      * 특정 페이지 HTML 렌더링
      */
@@ -3292,6 +3541,7 @@ export class HwpViewer {
      * [#4709] SVG 출력에 배치 메트릭 face 주석을 붙일지 설정한다 (기본 꺼짐).
      */
     setAnnotateMetricFont(enabled: boolean): void;
+    setRenderCacheLimit(max_pages: number): void;
     /**
      * 줌 변경
      */
@@ -3422,9 +3672,11 @@ export interface InitOutput {
     readonly hwpdocument_addBlockBookmark: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly hwpdocument_addBookmark: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly hwpdocument_addBookmarkAt: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+    readonly hwpdocument_advanceViewportLayout: (a: number, b: number, c: number) => [number, number];
     readonly hwpdocument_applyCellBorderFillIds: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly hwpdocument_applyCellBorderFillIdsByPath: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly hwpdocument_applyCellStyle: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
+    readonly hwpdocument_applyCellStyleByPath: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly hwpdocument_applyCharFormat: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly hwpdocument_applyCharFormatAtCursor: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly hwpdocument_applyCharFormatInCell: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number, number];
@@ -3452,17 +3704,22 @@ export interface InitOutput {
     readonly hwpdocument_buildFontEnvironmentFromAvailablePrograms: (a: number, b: number, c: number) => [number, number, number, number];
     readonly hwpdocument_cancelDeferredPagination: (a: number) => number;
     readonly hwpdocument_canvasMetricsActive: (a: number) => number;
+    readonly hwpdocument_canvasMetricsCoverBodyParagraph: (a: number, b: number, c: number, d: number, e: number) => number;
     readonly hwpdocument_captureDeleteRange: (a: number, b: number, c: number, d: number) => [number, number, number];
     readonly hwpdocument_capturePictureTransform: (a: number, b: number, c: number) => [number, number, number];
     readonly hwpdocument_captureSectionRaw: (a: number, b: number) => [number, number, number];
     readonly hwpdocument_changeShapeZOrder: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly hwpdocument_classifyHyperlinkDestination: (a: number, b: number) => [number, number];
     readonly hwpdocument_clearActiveField: (a: number) => void;
+    readonly hwpdocument_clearCellBackgroundImage: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+    readonly hwpdocument_clearCellBackgroundImageByPath: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly hwpdocument_clearClipboard: (a: number) => void;
     readonly hwpdocument_clearExactFontInstance: (a: number, b: number, c: number) => [number, number, number, number];
     readonly hwpdocument_clearMetafileFonts: (a: number) => void;
     readonly hwpdocument_clearNativePuaFonts: (a: number) => void;
+    readonly hwpdocument_clearPageBreakAtParagraphStart: (a: number, b: number, c: number) => [number, number, number];
     readonly hwpdocument_clearPrintFontPrimary: (a: number, b: number, c: number) => void;
+    readonly hwpdocument_clearRenderCaches: (a: number) => void;
     readonly hwpdocument_clearTableCellsAtCursor: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly hwpdocument_clearTextFontFamily: (a: number, b: number, c: number) => void;
     readonly hwpdocument_clearTextFontOutline: (a: number, b: number, c: number) => void;
@@ -3478,6 +3735,7 @@ export interface InitOutput {
     readonly hwpdocument_copySelectionInCellEx: (a: number, b: number, c: number) => [number, number, number, number];
     readonly hwpdocument_copySelectionInHeaderFooter: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly hwpdocument_copySelectionLogical: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+    readonly hwpdocument_copyTableCellRangeByPath: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number, number];
     readonly hwpdocument_copyTableCellsTransposed: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly hwpdocument_createBlankDocument: (a: number) => [number, number, number, number];
     readonly hwpdocument_createBullet: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number];
@@ -3509,6 +3767,7 @@ export interface InitOutput {
     readonly hwpdocument_deleteRange: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly hwpdocument_deleteRangeInCell: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number, number];
     readonly hwpdocument_deleteRangeInCellByPath: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number, number];
+    readonly hwpdocument_deleteRangeInCellByPathLogical: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number, number];
     readonly hwpdocument_deleteRangeInCellEx: (a: number, b: number, c: number) => [number, number, number, number];
     readonly hwpdocument_deleteRangeLogical: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly hwpdocument_deleteShapeControl: (a: number, b: number, c: number, d: number) => [number, number, number, number];
@@ -3535,6 +3794,7 @@ export interface InitOutput {
     readonly hwpdocument_ensureDefaultBullet: (a: number, b: number, c: number) => number;
     readonly hwpdocument_ensureDefaultNumbering: (a: number) => number;
     readonly hwpdocument_equalizeTableCellSizes: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number, number];
+    readonly hwpdocument_equalizeTableCellSizesByPath: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => [number, number, number, number];
     readonly hwpdocument_eraseControlCodes: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly hwpdocument_evaluateTableFormula: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number, number];
     readonly hwpdocument_evaluateTableFormulaEx: (a: number, b: number, c: number) => [number, number, number, number];
@@ -3559,10 +3819,12 @@ export interface InitOutput {
     readonly hwpdocument_findNextEditableControl: (a: number, b: number, c: number, d: number, e: number) => [number, number];
     readonly hwpdocument_findOrCreateFontId: (a: number, b: number, c: number) => number;
     readonly hwpdocument_findOrCreateFontIdForLang: (a: number, b: number, c: number, d: number) => number;
+    readonly hwpdocument_finishViewportLayout: (a: number) => void;
     readonly hwpdocument_flushDeferredPagination: (a: number) => [number, number, number, number];
     readonly hwpdocument_fontMissingText: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
     readonly hwpdocument_fontMissingTextWithSpaces: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
     readonly hwpdocument_fontSupportsText: (a: number, b: number, c: number, d: number, e: number, f: number) => number;
+    readonly hwpdocument_getAllPageInfo: (a: number) => [number, number];
     readonly hwpdocument_getAnnotateMetricFont: (a: number) => number;
     readonly hwpdocument_getBinDataList: (a: number) => [number, number];
     readonly hwpdocument_getBookmarks: (a: number) => [number, number, number, number];
@@ -3570,13 +3832,17 @@ export interface InitOutput {
     readonly hwpdocument_getCanvasKitDocumentPreflight: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly hwpdocument_getCanvasKitReplayPlan: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly hwpdocument_getCanvasKitReplayPlanWithProfile: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+    readonly hwpdocument_getCanvasPageFlowImageOps: (a: number, b: number) => [number, number, number, number];
     readonly hwpdocument_getCanvasPageLayerTree: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+    readonly hwpdocument_getCanvasPageOverlayImages: (a: number, b: number) => [number, number, number, number];
+    readonly hwpdocument_getCanvasScreenLayerTreeByKey: (a: number, b: number, c: number) => [number, number, number, number];
     readonly hwpdocument_getCaretPosition: (a: number) => [number, number, number, number];
     readonly hwpdocument_getCaretStops: (a: number, b: number, c: number) => [number, number];
     readonly hwpdocument_getCellCharPropertiesAt: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly hwpdocument_getCellCharPropertiesAtByPath: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly hwpdocument_getCellInfo: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly hwpdocument_getCellInfoByPath: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+    readonly hwpdocument_getCellLogicalLengthByPath: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
     readonly hwpdocument_getCellOwnProperties: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly hwpdocument_getCellOwnPropertiesByPath: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly hwpdocument_getCellParaPropertiesAt: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
@@ -3591,6 +3857,7 @@ export interface InitOutput {
     readonly hwpdocument_getCellShapePropertiesByPath: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly hwpdocument_getCellShapeSet: (a: number, b: number) => [number, number];
     readonly hwpdocument_getCellStyleAt: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
+    readonly hwpdocument_getCellStyleAtByPath: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly hwpdocument_getCellTextDirection: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
     readonly hwpdocument_getCharIndexAtStreamPos: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly hwpdocument_getCharPropertiesAt: (a: number, b: number, c: number, d: number) => [number, number, number, number];
@@ -3601,6 +3868,7 @@ export interface InitOutput {
     readonly hwpdocument_getChartData: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly hwpdocument_getChartDataByIndex: (a: number, b: number) => [number, number, number, number];
     readonly hwpdocument_getClickHereProps: (a: number, b: number) => [number, number];
+    readonly hwpdocument_getClipboardHtml: (a: number) => [number, number];
     readonly hwpdocument_getClipboardText: (a: number) => [number, number];
     readonly hwpdocument_getColumnDef: (a: number, b: number) => [number, number, number, number];
     readonly hwpdocument_getComposeControl: (a: number, b: number, c: number, d: number) => [number, number, number, number];
@@ -3622,6 +3890,7 @@ export interface InitOutput {
     readonly hwpdocument_getCursorRectInNote: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly hwpdocument_getCursorRectInNoteByPath: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly hwpdocument_getCursorRectOnLine: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number, number];
+    readonly hwpdocument_getCursorRectOnLineByPath: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly hwpdocument_getDeclaredFontFallbackRequests: (a: number) => [number, number, number, number];
     readonly hwpdocument_getDimMasterPages: (a: number) => number;
     readonly hwpdocument_getDocumentFontSelectionPlan: (a: number) => [number, number];
@@ -3641,6 +3910,7 @@ export interface InitOutput {
     readonly hwpdocument_getFieldInfoAtInCellEx: (a: number, b: number, c: number) => [number, number];
     readonly hwpdocument_getFieldInfoForControlAt: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly hwpdocument_getFieldList: (a: number) => [number, number];
+    readonly hwpdocument_getFieldListForCursor: (a: number) => [number, number];
     readonly hwpdocument_getFieldValue: (a: number, b: number) => [number, number, number, number];
     readonly hwpdocument_getFieldValueByName: (a: number, b: number, c: number) => [number, number, number, number];
     readonly hwpdocument_getFontDecisionTrace: (a: number, b: number, c: number, d: number) => [number, number, number, number];
@@ -3663,10 +3933,12 @@ export interface InitOutput {
     readonly hwpdocument_getHftOutlineFontContext: (a: number) => [number, number, number, number];
     readonly hwpdocument_getHmlOpenMetadata: (a: number) => [number, number];
     readonly hwpdocument_getHmlSaveState: (a: number) => [number, number];
+    readonly hwpdocument_getHorizontalTableStep: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly hwpdocument_getHyperlinkContext: (a: number, b: number, c: number) => [number, number, number, number];
     readonly hwpdocument_getLicenseMark: (a: number) => [number, number];
     readonly hwpdocument_getLineInfo: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly hwpdocument_getLineInfoInCell: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
+    readonly hwpdocument_getLineInfoInCellByPath: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly hwpdocument_getLineStarts: (a: number, b: number, c: number) => [number, number];
     readonly hwpdocument_getLogicalLength: (a: number, b: number, c: number) => [number, number, number];
     readonly hwpdocument_getMasterPageEditTarget: (a: number, b: number) => [number, number, number, number];
@@ -3735,6 +4007,9 @@ export interface InitOutput {
     readonly hwpdocument_getPictureProperties: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly hwpdocument_getPositionOfPage: (a: number, b: number) => [number, number, number, number];
     readonly hwpdocument_getScanItems: (a: number) => [number, number];
+    readonly hwpdocument_getScreenLayerTreeRevision: (a: number, b: number, c: number) => [number, number];
+    readonly hwpdocument_getScreenPageChanges: (a: number, b: number, c: number) => [number, number];
+    readonly hwpdocument_getScreenQueryRevision: (a: number, b: number) => [number, number];
     readonly hwpdocument_getSectionCount: (a: number) => number;
     readonly hwpdocument_getSectionDef: (a: number, b: number) => [number, number, number, number];
     readonly hwpdocument_getSectionStarts: (a: number) => [number, number];
@@ -3778,6 +4053,7 @@ export interface InitOutput {
     readonly hwpdocument_getTextRange: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly hwpdocument_getTextShadowFontRequests: (a: number) => [number, number, number, number];
     readonly hwpdocument_getValidationWarnings: (a: number) => [number, number];
+    readonly hwpdocument_getViewportPageFontFamilies: (a: number, b: number) => [number, number, number, number];
     readonly hwpdocument_getWordEnd: (a: number, b: number, c: number, d: number) => [number, number];
     readonly hwpdocument_getWordStarts: (a: number, b: number, c: number) => [number, number];
     readonly hwpdocument_groupShapes: (a: number, b: number, c: number) => [number, number, number, number];
@@ -3806,6 +4082,7 @@ export interface InitOutput {
     readonly hwpdocument_insertClickHereFieldInCell: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number) => [number, number, number, number];
     readonly hwpdocument_insertClickHereFieldInCellEx: (a: number, b: number, c: number) => [number, number, number, number];
     readonly hwpdocument_insertColumnBreak: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly hwpdocument_insertColumnBreakByPath: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly hwpdocument_insertEndnote: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly hwpdocument_insertEndnoteByPath: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly hwpdocument_insertEquation: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
@@ -3817,6 +4094,7 @@ export interface InitOutput {
     readonly hwpdocument_insertMemoByPath: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number, number];
     readonly hwpdocument_insertMemoReply: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly hwpdocument_insertNewNumber: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+    readonly hwpdocument_insertNewNumberByPath: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly hwpdocument_insertPageBreak: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly hwpdocument_insertParagraph: (a: number, b: number, c: number) => [number, number, number, number];
     readonly hwpdocument_insertPicture: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number, r: number) => [number, number, number, number];
@@ -3852,6 +4130,7 @@ export interface InitOutput {
     readonly hwpdocument_mergeTableCellsByPath: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number, number];
     readonly hwpdocument_mergeTableCellsEx: (a: number, b: number, c: number) => [number, number, number, number];
     readonly hwpdocument_mergeTableWithNext: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly hwpdocument_mergeTableWithNextByPath: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly hwpdocument_moveConnectorMidpoint: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly hwpdocument_moveConnectorMidpointByPath: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly hwpdocument_moveControlAt: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
@@ -3859,6 +4138,8 @@ export interface InitOutput {
     readonly hwpdocument_moveLineEndpoint: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly hwpdocument_moveLineEndpointByPath: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number, number];
     readonly hwpdocument_moveLineEndpointEx: (a: number, b: number, c: number) => [number, number, number, number];
+    readonly hwpdocument_moveTableCellEdge: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number, number];
+    readonly hwpdocument_moveTableCellEdgeByPath: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => [number, number, number, number];
     readonly hwpdocument_moveTableOffset: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly hwpdocument_moveVertical: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number, number];
     readonly hwpdocument_moveVerticalByPath: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
@@ -3866,6 +4147,7 @@ export interface InitOutput {
     readonly hwpdocument_navigateHeaderFooterByPage: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly hwpdocument_navigateNextEditable: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number];
     readonly hwpdocument_new: (a: number, b: number) => [number, number, number];
+    readonly hwpdocument_openForViewport: (a: number, b: number, c: number, d: number) => [number, number, number];
     readonly hwpdocument_openWithPassword: (a: number, b: number, c: number, d: number) => [number, number, number];
     readonly hwpdocument_ordinaryTextFontProgram: (a: number, b: number, c: number, d: number) => [number, number];
     readonly hwpdocument_pageCount: (a: number) => number;
@@ -3902,9 +4184,11 @@ export interface InitOutput {
     readonly hwpdocument_registerNativePuaFontForSource: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number];
     readonly hwpdocument_registerPrintFontPrimary: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
     readonly hwpdocument_registerTextFontGlyphCoverage: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
+    readonly hwpdocument_releasePageCache: (a: number, b: number) => void;
     readonly hwpdocument_relocateFloatingPicture: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number) => [number, number, number, number];
     readonly hwpdocument_removeBorderFillTails: (a: number, b: number, c: number) => [number, number, number, number];
     readonly hwpdocument_removeFieldAt: (a: number, b: number, c: number, d: number) => [number, number];
+    readonly hwpdocument_removeFieldAtByPath: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
     readonly hwpdocument_removeFieldAtInCell: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
     readonly hwpdocument_removeFieldAtInCellEx: (a: number, b: number, c: number) => [number, number];
     readonly hwpdocument_removeHyperlinkEx: (a: number, b: number, c: number) => [number, number];
@@ -3927,6 +4211,7 @@ export interface InitOutput {
     readonly hwpdocument_renderPageToCanvasLegacy: (a: number, b: number, c: any, d: number) => [number, number];
     readonly hwpdocument_renderPageToCanvasStrictOutlineWithProfile: (a: number, b: number, c: any, d: number, e: number, f: number) => [number, number, number, number];
     readonly hwpdocument_replaceAll: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+    readonly hwpdocument_replaceAllInNotesHeaders: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly hwpdocument_replaceBodyTextLocal: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly hwpdocument_replaceHyperlinkTextEx: (a: number, b: number, c: number) => [number, number, number];
     readonly hwpdocument_replaceOne: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
@@ -3941,7 +4226,10 @@ export interface InitOutput {
     readonly hwpdocument_restoreSectionRaw: (a: number, b: number) => [number, number, number, number];
     readonly hwpdocument_restoreSnapshot: (a: number, b: number) => [number, number, number, number];
     readonly hwpdocument_saveSnapshot: (a: number) => number;
+    readonly hwpdocument_scaleTableByPath: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
+    readonly hwpdocument_sealPictureTransform: (a: number, b: number) => [number, number];
     readonly hwpdocument_searchAllText: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+    readonly hwpdocument_searchNoteHeaderText: (a: number, b: number, c: number, d: number) => [number, number];
     readonly hwpdocument_searchText: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number, number];
     readonly hwpdocument_selectCanvasMetrics: (a: number, b: number) => [number, number, number];
     readonly hwpdocument_setActiveField: (a: number, b: number, c: number, d: number) => number;
@@ -3951,6 +4239,8 @@ export interface InitOutput {
     readonly hwpdocument_setActiveFieldInCellEx: (a: number, b: number, c: number) => number;
     readonly hwpdocument_setAnnotateMetricFont: (a: number, b: number) => void;
     readonly hwpdocument_setCaretPosition: (a: number, b: number, c: number, d: number) => void;
+    readonly hwpdocument_setCellBackgroundImage: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number, number];
+    readonly hwpdocument_setCellBackgroundImageByPath: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number, number];
     readonly hwpdocument_setCellParaShapeId: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly hwpdocument_setCellParaShapeIdByPath: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly hwpdocument_setCellPicturePropertiesByPath: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
@@ -4010,6 +4300,7 @@ export interface InitOutput {
     readonly hwpdocument_setPrintJobContext: (a: number, b: number, c: number) => [number, number];
     readonly hwpdocument_setPrintPngFullColor: (a: number, b: number) => void;
     readonly hwpdocument_setPrintPngRgb555: (a: number, b: number) => void;
+    readonly hwpdocument_setRenderCacheLimit: (a: number, b: number) => void;
     readonly hwpdocument_setSectionDef: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly hwpdocument_setSectionDefAll: (a: number, b: number, c: number) => [number, number, number, number];
     readonly hwpdocument_setShapeProperties: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
@@ -4022,6 +4313,7 @@ export interface InitOutput {
     readonly hwpdocument_setTablePropertiesByPath: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly hwpdocument_setTextBoxAt: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly hwpdocument_setTextBoxAtByPath: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
+    readonly hwpdocument_setViewportEditingPage: (a: number, b: number) => void;
     readonly hwpdocument_set_debug_overlay: (a: number, b: number) => void;
     readonly hwpdocument_set_respect_vpos_reset: (a: number, b: number) => void;
     readonly hwpdocument_snapshotCapacity: (a: number) => number;
@@ -4033,6 +4325,7 @@ export interface InitOutput {
     readonly hwpdocument_splitParagraphInHeaderFooter: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly hwpdocument_splitSection: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly hwpdocument_splitTable: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+    readonly hwpdocument_splitTableByPath: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly hwpdocument_splitTableCell: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly hwpdocument_splitTableCellByPath: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly hwpdocument_splitTableCellInto: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number, number];
@@ -4042,6 +4335,7 @@ export interface InitOutput {
     readonly hwpdocument_splitTableCellsInRangeByPath: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => [number, number, number, number];
     readonly hwpdocument_splitTableCellsInRangeEx: (a: number, b: number, c: number) => [number, number, number, number];
     readonly hwpdocument_stepDeferredPagination: (a: number, b: number) => [number, number, number, number];
+    readonly hwpdocument_supplyViewportImage: (a: number, b: number, c: number, d: number) => [number, number];
     readonly hwpdocument_supportsPdfImport: () => number;
     readonly hwpdocument_swapPictureTransform: (a: number, b: number) => [number, number];
     readonly hwpdocument_swapTableTransposeClipboard: (a: number) => void;
@@ -4056,11 +4350,14 @@ export interface InitOutput {
     readonly hwpdocument_updateHyperlinkEx: (a: number, b: number, c: number) => [number, number, number];
     readonly hwpdocument_updateStyle: (a: number, b: number, c: number, d: number) => number;
     readonly hwpdocument_updateStyleShapes: (a: number, b: number, c: number, d: number, e: number, f: number) => number;
+    readonly hwpviewer_clearRenderCaches: (a: number) => void;
     readonly hwpviewer_new: (a: number) => number;
     readonly hwpviewer_pendingTaskCount: (a: number) => number;
+    readonly hwpviewer_releasePageCache: (a: number, b: number) => void;
     readonly hwpviewer_renderPageHtml: (a: number, b: number) => [number, number, number, number];
     readonly hwpviewer_renderPageSvg: (a: number, b: number) => [number, number, number, number];
     readonly hwpviewer_renderPageSvgWithProfile: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly hwpviewer_setRenderCacheLimit: (a: number, b: number) => void;
     readonly hwpviewer_setZoom: (a: number, b: number) => void;
     readonly hwpviewer_updateViewport: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly hwpviewer_visiblePages: (a: number) => [number, number];
@@ -4094,6 +4391,7 @@ export interface InitOutput {
     readonly resamplePrintFrameRgba: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
     readonly version: () => [number, number];
     readonly init_panic_hook: () => void;
+    readonly hwpdocument_renderViewportPageToCanvas: (a: number, b: number, c: any, d: number) => [number, number];
     readonly hwpviewer_pageCount: (a: number) => number;
     readonly hwpdocument_prepareNativeOtfFonts: (a: number, b: any) => [number, number, number];
     readonly hwpviewer_setAnnotateMetricFont: (a: number, b: number) => void;

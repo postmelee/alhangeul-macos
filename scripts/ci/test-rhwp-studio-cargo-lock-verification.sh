@@ -409,6 +409,13 @@ assert_contains "$COMMAND_STDOUT" \
 assert_contains "$COMMAND_STDOUT" "rhwp-studio sync check passed" \
   "sync check did not complete"
 
+printf '%s\n' 'stale bindings' > "$upstream_dir/rhwp-studio/dist/rhwp.js"
+"$SYNC" --upstream-dir "$upstream_dir" --target-dir "$sync_target" \
+  --tag v9.9.9 --commit "$upstream_commit" --actual-wasm-build-command "fixture wasm build" \
+  > "$COMMAND_STDOUT"
+assert_files_equal "$upstream_dir/pkg/rhwp.js" "$sync_target/rhwp.js" \
+  "sync did not replace stale public bindings with the WASM build output"
+
 # A linked worktree has a .git file, and is a supported source checkout too.
 linked_upstream="$TMP_ROOT/linked-upstream"
 git -C "$upstream_dir" worktree add -q --detach "$linked_upstream" "$upstream_commit"

@@ -668,9 +668,13 @@ private final class HwpQuickLookVectorSVG: NSObject, XMLParserDelegate {
         count += 1
         depth += 1
         let chartGroup = name == "g" && values["class"] == "hwp-ole-chart hwp-ole-chart-rust-svg"
+        // rhwp-ooxml-chart는 얇은 외곽선과 좌표축에만 crispEdges를 지정한다.
+        let chartStroke = name == "rect" || (name == "line" && values["class"] == "hwp-chart-axis")
         guard count <= 16_384, depth <= 64, Self.elements.contains(name), values.count <= 32,
               values.allSatisfy({ key, value in
-                  (Self.attributes.contains(key) || (chartGroup && Self.allowsChartMetadata(key, value: value)))
+                  (Self.attributes.contains(key)
+                      || (chartStroke && key == "shape-rendering" && value == "crispEdges")
+                      || (chartGroup && Self.allowsChartMetadata(key, value: value)))
                       && !value.lowercased().contains("url")
                       && !value.contains("\\") && !value.contains("@")
               }) else {

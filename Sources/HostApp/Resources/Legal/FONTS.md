@@ -1,6 +1,6 @@
 # 웹 폰트 목록
 
-알한글에 내장한 rhwp v0.9.0의 글꼴은 WOFF2 38개, 기호용 TTF 1개, 수식 윤곽용 OTF 1개다. 파일별 저작권 고지·해시·라이선스 전문은 번들의 `rhwp-studio/fonts/licenses/`에 있다.
+알한글에 내장한 rhwp v0.9.3의 글꼴은 WOFF2 38개, 기호용 TTF 1개, 수식 윤곽용 OTF 1개다. 파일별 저작권 고지·해시·라이선스 전문은 번들의 `rhwp-studio/fonts/licenses/`에 있다.
 저작권 보호가 필요한 proprietary 폰트는 Git과 release artifact에 포함하지 않으며, 아래 fallback 후보로 대체한다.
 
 ## Proprietary 폰트 (Git/release artifact 미포함)

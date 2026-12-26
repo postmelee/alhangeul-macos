@@ -2,13 +2,18 @@
 import assert from 'node:assert/strict';
 import {readFileSync, writeFileSync, copyFileSync} from 'node:fs';
 import {resolve} from 'node:path';
+import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 const [mode, bundle, output, suppliedFamily] = process.argv.slice(2);
 const family = suppliedFamily || 'Gowun Batang';
 const modulePath = resolve(output, 'probe-rhwp.mjs');
 copyFileSync(resolve(bundle, 'rhwp.js'), modulePath);
 const {initSync, HwpDocument} = await import(pathToFileURL(modulePath));
-initSync({module: readFileSync(resolve(bundle, 'rhwp_bg.wasm'))});
+const {wasm} = JSON.parse(readFileSync(resolve(bundle, 'manifest.json'), 'utf8')).entrypoints;
+assert.match(wasm.path, /^assets\/rhwp_bg-[\w-]+\.wasm$/);
+const moduleBytes = readFileSync(resolve(bundle, wasm.path));
+assert.equal(createHash('sha256').update(moduleBytes).digest('hex'), wasm.sha256);
+initSync({module: moduleBytes});
 const text = '한글 가나다 ABC 0123 고운바탕 글꼴 확인';
 if (mode === 'create') {
   const doc = HwpDocument.createEmpty();
