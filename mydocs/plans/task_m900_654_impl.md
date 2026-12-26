@@ -5,3 +5,4 @@
 | 1 | 첫 화면 대기 방식 구분, 누락·중복·혼합 거부 테스트, 실제 태그 소스 대조 | Task #654 Stage 1: Studio 첫 화면 대기 방식 호환 |
 | 2 | v0.9.3 코어·WASM·Studio 빌드, 태그·커밋·글꼴·렌더 트리·배지 검증 | Task #654 Stage 2: rhwp v0.9.3 동기화 |
 | 3 | HostApp 빌드, 렌더 및 출력 검사, 결과 정리, devel PR | Task #654 Stage 3 + 최종 보고서: 통합 검증 |
+| 4 | PR #656 CI에서 거부된 공식 차트의 테두리·축에 쓰는 crispEdges 속성을 수용하고 정책·확장·독립 PDF 대조 | Task #654 Stage 4 + 최종 보고서: Quick Look 차트 호환성 복구 |

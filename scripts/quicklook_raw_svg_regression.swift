@@ -26,6 +26,10 @@ struct RawSvgRegression {
         </g>
         """
         try check(HwpQuickLookRawSvgPolicy.select(tree: node(chart)) == .vector, "official OLE chart metadata")
+        let border = #"<g class="hwp-ooxml-chart"><rect width="10" height="10" shape-rendering="crispEdges"/></g>"#
+        try check(HwpQuickLookRawSvgPolicy.select(tree: node(border)) == .vector, "OOXML chart border")
+        let axis = #"<line class="hwp-chart-axis" x1="0" x2="10" shape-rendering="crispEdges"/>"#
+        try check(HwpQuickLookRawSvgPolicy.select(tree: node(axis)) == .vector, "OOXML chart axis")
         let empty = RenderNode(id: 0, nodeType: .masterPage,
             bbox: BBox(x: 0, y: 0, width: 794, height: 1123), children: [], visible: true)
         try check(HwpQuickLookRawSvgPolicy.select(tree: empty) == .noVector, "normal page")
@@ -40,6 +44,9 @@ struct RawSvgRegression {
             "<image href=\"data:image/png;base64,AAAA\"/>",
             "<rect width=\"10\" height=\"10\" fill=\"url(#x)\"/>",
             "<rect style=\"fill:red\"/>", "<rect onload=\"x\"/>",
+            border.replacingOccurrences(of: "crispEdges", with: "auto"),
+            border.replacingOccurrences(of: "<rect ", with: "<line "),
+            border.replacingOccurrences(of: "crispEdges", with: "url(#x)"),
             chart.replacingOccurrences(of: "data-rhwp-ole-chart-version=\"1\"", with: "data-rhwp-ole-chart-version=\"2\""),
             chart.replacingOccurrences(of: "data-rhwp-bin-data-id=\"3\"", with: "data-rhwp-bin-data-id=\"-1\""),
             chart.replacingOccurrences(of: "hwp-ole-chart hwp-ole-chart-rust-svg", with: "unknown"),
