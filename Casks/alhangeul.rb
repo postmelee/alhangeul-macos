@@ -1,6 +1,6 @@
 cask "alhangeul" do
-  version "0.2.9"
-  sha256 "b3fdf002463fa2f95495e764a458a05f8f79f88377003bcdaa21d1fc7c6187e5"
+  version "0.2.10"
+  sha256 "8dd9dcb03b39c42be4c617b44138d75e7ab69cf2b82e8f9ca8a05fd5445e136f"
 
   url "https://github.com/postmelee/alhangeul-macos/releases/download/v#{version}/alhangeul-macos-#{version}.dmg"
   name "알한글"
