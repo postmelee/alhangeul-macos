@@ -90,4 +90,26 @@ test('v0.9.0은 임시 보정, 검증된 upstream 첫 화면 계약은 부작용
   assert.throws(() => chooseInitialRenderMode('c'.repeat(40), {[main]: modern[main], [canvas]: legacy[canvas]}), drift);
   assert.throws(() => chooseInitialRenderMode('d'.repeat(40), {...modern, [canvas]: modern[canvas] + modern[canvas]}), drift);
   assert.equal(adaptSource(modern[canvas], canvas, 'upstream'), modern[canvas]);
+
+  const sequential = "for (const recovery of recoveries) await recovery;";
+  const batched = modern[canvas].replace(sequential, `let recoveryIndex = 0;
+      while (current()) {
+        for (const page of this.currentVisiblePages) {
+          const job = this.canvasKitResourcePreparations.get(canvas);
+          if (job) waiting.push(job.completion);
+        }
+        waiting.push(...recoveries.slice(recoveryIndex));
+        recoveryIndex = recoveries.length;
+        if (waiting.length === 0) break;
+        await Promise.all(waiting);
+      }`);
+  const check = source => chooseInitialRenderMode('d29161a12171a8dab4982089752b25414fd2bd4f',
+    {...modern, [canvas]: source});
+  assert.equal(check(batched), 'upstream');
+  assert.equal(adaptSource(batched, canvas, check(batched)), batched);
+  for (const marker of ['while (current())', 'waiting.push(job.completion)', 'recoveries.slice(recoveryIndex)',
+    'await Promise.all(waiting)', '첫 화면의 페이지를 그리지 못했습니다.']) {
+    assert.throws(() => check(batched.replace(marker, '')), drift);
+  }
+  assert.throws(() => check(batched + "\nthis.updateVisiblePages('initial');\n      " + sequential), drift);
 });

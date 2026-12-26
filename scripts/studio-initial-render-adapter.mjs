@@ -73,6 +73,25 @@ const legacyCommit = 'c9095c5f67632e6721e800ccc7fb43ea49d26682';
 const upstreamCommit = '981ce66b4183b13c1a3b5907e04a8969c8c42034';
 const once = (source, marker) => typeof source === 'string' && source.split(marker).length === 2;
 
+// v0.9.3부터 캔버스 준비와 뒤늦게 추가된 복구 작업까지 모두 끝나야 첫 화면이 준비된다.
+function hasInitialPaintWait(canvas) {
+  if (typeof canvas !== 'string') return false;
+  const sequential = "this.updateVisiblePages('initial');\n      for (const recovery of recoveries) await recovery;";
+  const batch = [
+    "this.updateVisiblePages('initial');\n      let recoveryIndex = 0;\n      while (current()) {",
+    'const job = this.canvasKitResourcePreparations.get(canvas);\n          if (job) waiting.push(job.completion);',
+    `waiting.push(...recoveries.slice(recoveryIndex));
+        recoveryIndex = recoveries.length;
+        if (waiting.length === 0) break;
+        await Promise.all(waiting);`,
+  ];
+  if (canvas.includes(sequential)) {
+    return once(canvas, sequential) && !batch.some(marker => canvas.includes(marker));
+  }
+  return batch.every((marker, i) => once(canvas, marker)
+    && (i === 0 || canvas.indexOf(batch[i - 1]) < canvas.indexOf(marker)));
+}
+
 /** 실제 입력 두 곳을 대조한다. 나중 타깃 SHA는 계약이 일치할 때만 수용한다. */
 export function chooseInitialRenderMode(commit, sources) {
   const canvas = sources[canvasPath];
@@ -87,9 +106,8 @@ export function chooseInitialRenderMode(commit, sources) {
   ].every(marker => once(main, marker)) && [
     'ready: this.loadPreparedDocument()',
     'while (current() && this.rendererSelectionPending)',
-    "this.updateVisiblePages('initial');\n      for (const recovery of recoveries) await recovery;",
     "throw new Error('첫 화면의 페이지를 그리지 못했습니다.');",
-  ].every(marker => once(canvas, marker));
+  ].every(marker => once(canvas, marker)) && hasInitialPaintWait(canvas);
   if (legacy === modern || (commit === legacyCommit && !legacy) || (commit === upstreamCommit && !modern)) {
     throw Error(`Studio initial-render contract drift: ${commit}`);
   }
