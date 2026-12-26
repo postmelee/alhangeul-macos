@@ -17,7 +17,7 @@
 
 | 버전 | 상태 | GitHub Release | Pages 릴리즈 노트 | 내부 기록 |
 |------|------|----------------|-------------------|-----------|
-| `v0.2.10` | 빌드 28 공개 후보 · rhwp v0.9.3 | [GitHub Release](https://github.com/postmelee/alhangeul-macos/releases/tag/v0.2.10) | [릴리즈 노트](https://postmelee.github.io/alhangeul-macos/updates/v0.2.10.html) | [`v0.2.10.md`](v0.2.10.md) |
+| `v0.2.10` | 공개 · 양 아키텍처 설치·재설치, VM Sparkle 업데이트 및 실기기 Homebrew 확인 | [GitHub Release](https://github.com/postmelee/alhangeul-macos/releases/tag/v0.2.10) | [릴리즈 노트](https://postmelee.github.io/alhangeul-macos/updates/v0.2.10.html) | [`v0.2.10.md`](v0.2.10.md) |
 | `v0.2.9` | 공개·실제 Sparkle/Homebrew 업그레이드·양 아키텍처 VM 최초 설치/재설치 확인 | [GitHub Release](https://github.com/postmelee/alhangeul-macos/releases/tag/v0.2.9) | [릴리즈 노트](https://postmelee.github.io/alhangeul-macos/updates/v0.2.9.html) | [`v0.2.9.md`](v0.2.9.md) |
 | `v0.2.8` | 공개·Sparkle·Homebrew 및 실제 Mac 본문 검색 확인 | [GitHub Release](https://github.com/postmelee/alhangeul-macos/releases/tag/v0.2.8) | [릴리즈 노트](https://postmelee.github.io/alhangeul-macos/updates/v0.2.8.html) | [`v0.2.8.md`](v0.2.8.md) |
 | `v0.2.7` | 공개·Sparkle 및 Homebrew 확인 | [GitHub Release](https://github.com/postmelee/alhangeul-macos/releases/tag/v0.2.7) | [릴리즈 노트](https://postmelee.github.io/alhangeul-macos/updates/v0.2.7.html) | [`v0.2.7.md`](v0.2.7.md) |
