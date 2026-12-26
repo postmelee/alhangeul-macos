@@ -1,8 +1,8 @@
 // 생성 파일: scripts/build-native-font-matcher.mjs. 직접 수정 금지.
-// rhwp c5208776a4d6c53eb228ad240a5253f79934eb19, esbuild 0.25.12
+// rhwp d29161a12171a8dab4982089752b25414fd2bd4f, esbuild 0.25.12
 enum RhwpNativeFontMatcherSource {
-    static let commit = "c5208776a4d6c53eb228ad240a5253f79934eb19"
-    static let sha256 = "178934ab1a453642b7f0772535ddcdbacd9706c07f1193fa5e406d879e4e2c3c"
+    static let commit = "d29161a12171a8dab4982089752b25414fd2bd4f"
+    static let sha256 = "1c51765940fa34d8a7b57c0caf08f724c81849e0a6b3f9fa1ddef3384889a2d2"
     static let script = #"""
 (() => {
   var __defProp = Object.defineProperty;
@@ -167,6 +167,22 @@ enum RhwpNativeFontMatcherSource {
 
   // rhwp-studio/src/core/sfnt-face.ts
   var MAX_NORMALIZED_SFNT_BYTES = 64 * 1024 * 1024;
+
+  // rhwp-studio/src/core/sfnt-names.ts
+  function normalizeFontAlias(value) {
+    if (typeof value !== "string") return "";
+    return value.replace(/\u0000/g, "").normalize("NFC").replace(/\s+/g, " ").trim().toLocaleLowerCase("en-US");
+  }
+  function normalizeFontNames(values, aliasFor = normalizeFontAlias) {
+    const byAlias = /* @__PURE__ */ new Map();
+    for (const value of values) {
+      if (typeof value !== "string") continue;
+      const name2 = value.replace(/\u0000/g, "").normalize("NFC").replace(/\s+/g, " ").trim();
+      const alias = aliasFor(name2);
+      if (alias && !byAlias.has(alias)) byAlias.set(alias, name2);
+    }
+    return Array.from(byAlias.values()).sort((a, b) => a.localeCompare(b, "ko"));
+  }
 
   // rhwp-studio/src/core/generated/font-rule-projections/canvas2d-paint.ts
   var FONT_RULE_CANVAS2D_PAINT_META = Object.freeze({
@@ -15427,20 +15443,6 @@ enum RhwpNativeFontMatcherSource {
 
   // rhwp-studio/src/core/local-fonts.ts
   var cachedFontLookup = emptyLocalFontLookup();
-  function normalizeFontAlias(value) {
-    if (typeof value !== "string") return "";
-    return value.replace(/\u0000/g, "").normalize("NFC").replace(/\s+/g, " ").trim().toLocaleLowerCase("en-US");
-  }
-  function normalizeFontNames(values) {
-    const byAlias = /* @__PURE__ */ new Map();
-    for (const value of values) {
-      if (typeof value !== "string") continue;
-      const name2 = value.replace(/\u0000/g, "").normalize("NFC").replace(/\s+/g, " ").trim();
-      const alias = normalizeFontAlias(name2);
-      if (alias && !byAlias.has(alias)) byAlias.set(alias, name2);
-    }
-    return Array.from(byAlias.values()).sort((a, b) => a.localeCompare(b, "ko"));
-  }
   function emptyLocalFontLookup() {
     return {
       aliases: /* @__PURE__ */ new Map(),
@@ -15450,12 +15452,18 @@ enum RhwpNativeFontMatcherSource {
       families: /* @__PURE__ */ new Map()
     };
   }
-  function addLocalFontLookupRecord(index, name2, record, normalizedNameCache) {
-    let key2 = normalizedNameCache.get(name2);
-    if (key2 === void 0) {
-      key2 = normalizeFontAlias(name2);
-      normalizedNameCache.set(name2, key2);
-    }
+  function createAliasNormalizer() {
+    const cache = /* @__PURE__ */ new Map();
+    return (name2) => {
+      let key2 = cache.get(name2);
+      if (key2 === void 0) {
+        key2 = normalizeFontAlias(name2);
+        cache.set(name2, key2);
+      }
+      return key2;
+    };
+  }
+  function addLocalFontLookupRecord(index, key2, record) {
     if (!key2) return;
     const records = index.get(key2);
     if (!records) {
@@ -15466,15 +15474,15 @@ enum RhwpNativeFontMatcherSource {
   }
   function buildLocalFontLookup(records) {
     const lookup = emptyLocalFontLookup();
-    const normalizedNameCache = /* @__PURE__ */ new Map();
+    const aliasFor = createAliasNormalizer();
     for (const record of records) {
       for (const alias of record.aliases) {
-        addLocalFontLookupRecord(lookup.aliases, alias, record, normalizedNameCache);
+        addLocalFontLookupRecord(lookup.aliases, aliasFor(alias), record);
       }
-      addLocalFontLookupRecord(lookup.postscriptNames, record.postscriptName, record, normalizedNameCache);
-      addLocalFontLookupRecord(lookup.fullNames, record.fullName, record, normalizedNameCache);
-      addLocalFontLookupRecord(lookup.familyStyles, `${record.family} ${record.style}`, record, normalizedNameCache);
-      addLocalFontLookupRecord(lookup.families, record.family, record, normalizedNameCache);
+      addLocalFontLookupRecord(lookup.postscriptNames, aliasFor(record.postscriptName), record);
+      addLocalFontLookupRecord(lookup.fullNames, aliasFor(record.fullName), record);
+      addLocalFontLookupRecord(lookup.familyStyles, aliasFor(`${record.family} ${record.style}`), record);
+      addLocalFontLookupRecord(lookup.families, aliasFor(record.family), record);
     }
     return lookup;
   }

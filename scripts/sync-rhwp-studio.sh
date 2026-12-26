@@ -207,6 +207,8 @@ rsync -a --delete \
   --exclude 'alhangeul-wkwebview-overrides.css' \
   --exclude 'fonts/FONTS.md' \
   "$DIST/" "$TARGET/"
+# 시험 문서 생성용 바인딩도 Vite가 참조한 WASM과 같은 빌드에서 가져온다.
+cp "$UPSTREAM_DIR/pkg/rhwp.js" "$TARGET/rhwp.js"
 find "$TARGET" -type f -exec chmod 0644 {} +
 
 # WKWebView file URL loading treats explicit crossorigin subresource requests
